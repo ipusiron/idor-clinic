@@ -422,7 +422,7 @@ window.App = window.App || {};
     wrap.appendChild(U.el('section',{class:'card'},U.el('h2',{},T('learnTitle'))));
     for(const [title,text] of [['basics','basicsText'],['attacks','attacksText'],
       ['defense','defenseText'],['summary','limitsText']]){
-      wrap.appendChild(U.el('details',{class:'accordion'},[
+      wrap.appendChild(U.el('details',{class:'accordion','data-topic':title},[
         U.el('summary',{},T(title)), U.el('div',{class:'learning-content'},[
           U.el('p',{},T(text)), ...(title==='defense'?[U.el('p',{},T('idLimit'))]:[]),
           ...(title==='summary'?[U.el('p',{},T('warningText')),U.el('p',{},T('privacy'))]:[])
@@ -458,9 +458,14 @@ window.App = window.App || {};
     });
     document.getElementById('mode').value=App.MODE;
     let node;
-    if(h.startsWith('#/app')) node = appPage();
-    else if(h.startsWith('#/compare')) node = comparePage();
-    else if(h.startsWith('#/learn')) node = learnPage();
+    if(route==='#/app') node = appPage();
+    else if(route==='#/compare') node = comparePage();
+    else if(route==='#/learn'){
+      // Preserve expanded topics when redrawing this page in another language.
+      const expanded=new Set([...root.querySelectorAll('details[data-topic][open]')].map(el=>el.dataset.topic));
+      node=learnPage();
+      for(const detail of node.querySelectorAll('details[data-topic]')) detail.open=expanded.has(detail.dataset.topic);
+    }
     else node = homePage();
     root.replaceChildren(node);
     node.refresh?.();

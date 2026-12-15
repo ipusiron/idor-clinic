@@ -5,6 +5,25 @@ const vm=require('node:vm');
 const path=require('node:path');
 const messages=require('../js/messages.js');
 const root=path.join(__dirname,'..');
+test('the learning page keeps expanded topics and matches the navigation route',()=>{
+  const source=fs.readFileSync(path.join(root,'js/ui.js'),'utf8');
+  const old=[{dataset:{topic:'basics'}},{dataset:{topic:'defense'}}];
+  const details=['basics','other','defense'].map(topic=>({dataset:{topic}}));
+  let page;
+  const app={querySelectorAll:()=>old,replaceChildren:node=>{page=node;}};
+  const context=vm.createContext({
+    App:{DB:{}}, location:{hash:'#/learn'},
+    document:{getElementById:id=>id==='app'?app:{},querySelectorAll:()=>[]},
+    renderLoginBox(){},renderModeIndicator(){},
+    learnPage:()=>({querySelectorAll:()=>details}),homePage:()=>({home:true})
+  });
+  vm.runInContext(source.slice(source.indexOf('function renderRoute()'),source.indexOf('App.ui = {')),context);
+  context.renderRoute();
+  assert.deepEqual(details.map(el=>el.open),[true,false,true]);
+  context.location.hash='#/learning';
+  context.renderRoute();
+  assert.equal(page.home,true);
+});
 test('JA/EN dictionary has matching keys, nonempty values and placeholders',()=>{
   assert.deepEqual(Object.keys(messages.ja),Object.keys(messages.en));
   for(const key of Object.keys(messages.ja)){
